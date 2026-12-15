@@ -4,7 +4,18 @@ import Layout from './components/Layout.jsx'
 import { rd } from './lib/util.js'
 
 const Landing = lazy(() => import('./pages/Landing.jsx'))
-const Auth = lazy(() => import('./pages/Auth.jsx'))
+
+// Auth.jsx menggunakan named exports, bukan default export.
+const Login = lazy(() =>
+  import('./pages/Auth.jsx').then((module) => ({ default: module.Login }))
+)
+const Register = lazy(() =>
+  import('./pages/Auth.jsx').then((module) => ({ default: module.Register }))
+)
+const Forgot = lazy(() =>
+  import('./pages/Auth.jsx').then((module) => ({ default: module.Forgot }))
+)
+
 const Onboarding = lazy(() => import('./pages/Onboarding.jsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
 const Diary = lazy(() => import('./pages/Diary.jsx'))
@@ -38,9 +49,9 @@ export default function App() {
     <Suspense fallback={<LoadingPage />}>
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Auth.Login />} />
-        <Route path="/register" element={<Auth.Register />} />
-        <Route path="/forgot" element={<Auth.Forgot />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot" element={<Forgot />} />
         <Route path="/onboarding" element={<Guard><Onboarding /></Guard>} />
 
         <Route element={<Guard><Layout /></Guard>}>

@@ -157,8 +157,14 @@ export default function Profile() {
   }
 
   const logout = () => {
+    const confirmed = window.confirm(
+      'Apakah kamu yakin ingin keluar dari akun QUOKKA? Data yang tersimpan tidak akan dihapus.'
+    )
+
+    if (!confirmed) return
+
     localStorage.removeItem('quokka:session')
-    nav('/')
+    nav('/login', { replace: true })
   }
 
   return (
