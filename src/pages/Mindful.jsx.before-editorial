@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react'
+import { Btn, Ghost, Title } from '../components/ui.jsx'
+
+const ACTS = [
+  { id: 'napas', title: 'Latihan pernapasan', emoji: '🌬️', breath: true, steps: [] },
+  { id: 'relaks', title: 'Relaksasi sederhana', emoji: '🧘', steps: ['Duduk nyaman dan turunkan bahumu.', 'Kencangkan kepalan tangan 5 detik, lalu lepaskan.', 'Kendurkan rahang dan dahi.', 'Tarik napas pelan tiga kali.'] },
+  { id: 'grounding', title: 'Grounding 5-4-3-2-1', emoji: '🌿', steps: ['Sebut 5 benda yang kamu lihat.', 'Sentuh 4 benda dan rasakan teksturnya.', 'Dengarkan 3 suara di sekitarmu.', 'Cari 2 aroma.', 'Rasakan 1 hal di mulutmu, lalu tarik napas.'] },
+  { id: 'jeda', title: 'Jeda dari media sosial', emoji: '📵', steps: ['Letakkan ponsel di tempat yang tidak terjangkau.', 'Minum segelas air.', 'Lihat ke luar jendela selama 2 menit.', 'Kembali hanya jika kamu memang ingin.'] },
+  { id: 'kreatif', title: 'Aktivitas kreatif', emoji: '🎨', steps: ['Ambil kertas dan pena.', 'Gambar apa pun selama 3 menit tanpa menilainya.', 'Beri judul pada gambarmu.'] },
+  { id: 'refleksi', title: 'Refleksi singkat', emoji: '💭', steps: ['Apa yang kamu rasakan sekarang?', 'Apa satu hal kecil yang membuatmu lega hari ini?', 'Apa yang ingin kamu berikan pada dirimu sendiri?'] },
+]
+const PH = [['Tarik napas…', 1], ['Tahan…', 1], ['Hembuskan…', 0.6]]
+
+function Breath() {
+  const [p, setP] = useState(0)
+  useEffect(() => { const t = setInterval(() => setP((x) => (x + 1) % 3), 4000); return () => clearInterval(t) }, [])
+  return (
+    <div className="grid place-items-center gap-4 py-6">
+      <div className="h-40 w-40 rounded-full bg-sky grid place-items-center font-black text-white" style={{ transform: `scale(${PH[p][1]})`, transition: 'transform 4s ease-in-out' }} />
+      <p className="text-xl font-extrabold" role="status">{PH[p][0]}</p>
+    </div>
+  )
+}
+export default function Mindful() {
+  const [act, setAct] = useState(null), [i, setI] = useState(0)
+  const close = () => { setAct(null); setI(0) }
+  if (act) return (
+    <div className="grid gap-4"><Title>{act.emoji} {act.title}</Title>
+      <div className="rounded-3xl bg-white p-6 shadow-sm text-center">
+        {act.breath ? <Breath /> : <><p className="text-sm text-ink-soft">Langkah {i + 1} dari {act.steps.length}</p><p className="mt-2 text-xl font-bold">{act.steps[i]}</p></>}
+        <div className="mt-5 flex justify-center gap-2">
+          {!act.breath && i < act.steps.length - 1 && <Btn onClick={() => setI(i + 1)}>Lanjut</Btn>}
+          {!act.breath && i === act.steps.length - 1 && <Btn onClick={close}>Selesai</Btn>}
+          <Ghost onClick={close}>{act.breath ? 'Selesai' : 'Keluar'}</Ghost></div></div></div>
+  )
+  return (
+    <div><Title sub="Beberapa menit untuk beristirahat.">Mindful Break</Title>
+      <div className="grid sm:grid-cols-2 gap-3">{ACTS.map((a) => (
+        <button key={a.id} onClick={() => setAct(a)} className="rounded-3xl bg-lilac-soft p-5 text-left font-extrabold hover:bg-lilac/50 transition-colors"><span className="text-3xl block">{a.emoji}</span>{a.title}</button>))}</div></div>
+  )
+}

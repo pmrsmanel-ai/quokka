@@ -1,0 +1,297 @@
+import { useMemo } from 'react'
+import {
+  Bar,
+  BarChart,
+  Cell,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { ArrowUpRight, BookOpen, Heart, Compass, Activity } from 'lucide-react'
+import { Note } from '../components/ui.jsx'
+import Mascot from '../components/Mascot.jsx'
+import { MOODS } from '../data/demo.js'
+import { dayKey, rd } from '../lib/util.js'
+
+function Metric({ icon: Icon, label, value, description }) {
+  return (
+    <article className="rounded-[1.5rem] border border-sand bg-white p-5 sm:p-6">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sage-light text-forest">
+        <Icon size={20} />
+      </div>
+
+      <p className="mt-5 font-display text-3xl text-forest sm:text-4xl">
+        {value}
+      </p>
+
+      <h3 className="mt-1 text-sm font-bold text-forest">
+        {label}
+      </h3>
+
+      {description && (
+        <p className="mt-1 text-xs leading-relaxed text-sage">
+          {description}
+        </p>
+      )}
+    </article>
+  )
+}
+
+export default function Insight() {
+  const diary = rd('quokka:diary', [])
+  const moods = rd('quokka:moods', {})
+
+  const today = dayKey()
+
+  const week = useMemo(() => {
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date()
+      date.setDate(date.getDate() - (6 - index))
+
+      return {
+        key: dayKey(date),
+        day: date.toLocaleDateString('id-ID', {
+          weekday: 'short',
+        }),
+      }
+    })
+  }, [today])
+
+  const keys = week.map((item) => item.key)
+
+  const weeklyDiary = diary.filter((item) =>
+    keys.includes(item.date)
+  )
+
+  const chartData = week.map((item) => ({
+    day: item.day,
+    count: weeklyDiary.filter(
+      (entry) => entry.date === item.key
+    ).length,
+    date: item.key,
+  }))
+
+  const moodEntries = keys
+    .map((key) => moods[key])
+    .filter(Boolean)
+
+  const moodValues = moodEntries
+    .map((entry) => MOODS.find((mood) => mood.id === entry.id))
+    .filter(Boolean)
+
+  const averageMood = moodValues.length
+    ? (
+        moodValues.reduce((total, mood) => total + mood.score, 0) /
+        moodValues.length
+      ).toFixed(1)
+    : null
+
+  const pressured = weeklyDiary.filter(
+    (entry) => entry.after === 'Tertekan'
+  ).length
+
+  const leftBehind = weeklyDiary.filter(
+    (entry) => entry.left === 'Ya' || entry.left === 'Sedikit'
+  ).length
+
+  const reflectionDays = new Set(
+    weeklyDiary.map((entry) => entry.date)
+  ).size
+
+  const hasData = weeklyDiary.length > 0 || moodValues.length > 0
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-10 sm:space-y-12">
+
+      {/* INTRO */}
+      <header className="space-y-4">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-sage">
+          PERSONAL DIGITAL PATTERNS
+        </p>
+
+        <h1 className="font-display text-4xl leading-tight text-forest sm:text-5xl lg:text-6xl">
+          Little things you notice.
+        </h1>
+
+        <p className="max-w-2xl text-sm leading-relaxed text-forest-light sm:text-base">
+          Kenali kebiasaan dan perasaanmu melalui catatan yang
+          kamu buat. Tidak perlu membandingkan perjalananmu
+          dengan siapa pun.
+        </p>
+      </header>
+
+      {/* WEEKLY REFLECTION */}
+      <section className="rounded-[1.75rem] bg-sage-soft p-5 sm:p-8">
+        <div className="flex items-center gap-4">
+          <Mascot size={75} className="shrink-0" />
+
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-sage">
+              YOUR WEEK IN REFLECTION
+            </p>
+
+            <h2 className="mt-2 font-display text-2xl leading-snug text-forest sm:text-3xl">
+              Setiap catatan memberimu kesempatan untuk mengenal diri sendiri.
+            </h2>
+          </div>
+        </div>
+
+        <p className="mt-5 text-sm leading-relaxed text-forest-light">
+          Berikut rangkuman dari jurnal dan catatan mood selama
+          tujuh hari terakhir.
+        </p>
+      </section>
+
+      {!hasData ? (
+        <section className="rounded-[1.75rem] border border-dashed border-sand bg-white p-7 text-center sm:p-10">
+          <BookOpen size={35} className="mx-auto text-sage" />
+
+          <h2 className="mt-4 font-display text-2xl text-forest">
+            Your story is still unfolding.
+          </h2>
+
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-forest-light">
+            Belum ada data minggu ini. Mulailah dengan menulis
+            jurnal atau mencatat mood. Insight akan muncul
+            berdasarkan catatanmu.
+          </p>
+        </section>
+      ) : (
+        <>
+          {/* SUMMARY METRICS */}
+          <section>
+            <div className="mb-5">
+              <p className="text-xs font-bold uppercase tracking-[0.15em] text-sage">
+                YOUR WEEKLY OVERVIEW
+              </p>
+
+              <h2 className="mt-2 font-display text-2xl text-forest sm:text-3xl">
+                Your reflections, at a glance.
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <Metric
+                icon={BookOpen}
+                label="Hari berefleksi"
+                value={`${reflectionDays}/7`}
+                description="Hari dengan jurnal tersimpan."
+              />
+
+              <Metric
+                icon={Heart}
+                label="Rata-rata mood"
+                value={averageMood ?? '—'}
+                description="Skala catatan mood 1–5."
+              />
+
+              <Metric
+                icon={Activity}
+                label="Jurnal terasa tertekan"
+                value={pressured}
+                description="Catatan dengan pilihan Tertekan."
+              />
+
+              <Metric
+                icon={Compass}
+                label="Merasa tertinggal"
+                value={leftBehind}
+                description="Catatan dengan jawaban Ya atau Sedikit."
+              />
+            </div>
+          </section>
+
+          {/* JOURNAL ACTIVITY */}
+          <section className="rounded-[1.75rem] border border-sand bg-white p-5 sm:p-7">
+            <p className="text-xs font-bold uppercase tracking-[0.15em] text-sage">
+              JOURNAL ACTIVITY
+            </p>
+
+            <h2 className="mt-2 font-display text-2xl text-forest sm:text-3xl">
+              Your writing rhythm.
+            </h2>
+
+            <p className="mt-2 text-sm text-forest-light">
+              Jumlah jurnal yang kamu tulis setiap hari.
+            </p>
+
+            <div className="mt-5 h-48 w-full sm:h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={chartData}
+                  margin={{ top: 10, right: 5, left: -25, bottom: 0 }}
+                >
+                  <XAxis
+                    dataKey="day"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{
+                      fontSize: 11,
+                      fill: '#668B76',
+                    }}
+                  />
+
+                  <YAxis
+                    hide
+                    allowDecimals={false}
+                    domain={[0, 'auto']}
+                  />
+
+                  <Bar
+                    dataKey="count"
+                    radius={[7, 7, 0, 0]}
+                    maxBarSize={38}
+                  >
+                    {chartData.map((entry) => (
+                      <Cell
+                        key={entry.date}
+                        fill={entry.count > 0 ? '#668B76' : '#D8E5D9'}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            <p className="mt-2 text-xs leading-relaxed text-sage">
+              Grafik menunjukkan jumlah jurnal, bukan ukuran
+              kualitas atau konsistensi dirimu.
+            </p>
+          </section>
+
+          {/* WEEKLY NOTE */}
+          <section className="rounded-[1.75rem] bg-sand/70 p-5 sm:p-7">
+            <p className="text-xs font-bold uppercase tracking-[0.15em] text-sage">
+              A NOTE FOR YOURSELF
+            </p>
+
+            <h2 className="mt-3 font-display text-2xl leading-snug text-forest sm:text-3xl">
+              Your experiences deserve to be understood.
+            </h2>
+
+            <p className="mt-4 text-sm leading-relaxed text-forest-light">
+              Minggu ini kamu menulis {weeklyDiary.length} jurnal
+              {averageMood
+                ? ` dan rata-rata skor mood dari ${moodValues.length} catatan adalah ${averageMood} dari 5`
+                : ''
+              }.
+              Angka-angka ini hanya menggambarkan apa yang
+              tercatat, bukan menjelaskan penyebab perasaanmu.
+            </p>
+          </section>
+        </>
+      )}
+
+      {/* FOOTNOTE */}
+      <div className="border-t border-sand pt-5">
+        <p className="text-sm leading-relaxed text-forest-light">
+          Insight ini dibuat dari catatan yang kamu simpan.
+          Ini bukan penilaian psikologis atau diagnosis.
+          Kamu tetap yang paling memahami pengalamanmu sendiri.
+        </p>
+      </div>
+
+      <Note />
+    </div>
+  )
+}

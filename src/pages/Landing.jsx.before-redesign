@@ -1,0 +1,18 @@
+import { Link } from 'react-router-dom'
+import Mascot from '../components/Mascot.jsx'
+import { Btn } from '../components/ui.jsx'
+import { rd } from '../lib/util.js'
+
+export default function Landing() {
+  const logged = !!rd('quokka:session', null)
+  return (
+    <div className="min-h-screen bg-orange-soft flex flex-col items-center justify-center text-center gap-4 px-6">
+      <Mascot size={190} />
+      <h1 className="text-5xl font-black text-orange-deep tracking-tight">QUOKKA</h1>
+      <p className="text-xl font-bold">Kenali kebiasaan digitalmu, tenangkan hatimu.</p>
+      <p className="max-w-md text-ink-soft">Teman refleksi untuk memahami perasaan saat bermedia sosial dan mengelola rasa takut tertinggal (FoMO). Tanpa larangan, tanpa menghakimi.</p>
+      <Btn as={Link} to={logged ? '/dashboard' : '/register'}>{logged ? 'Lanjut ke beranda' : 'Mulai'}</Btn>
+      {!logged && <Link to="/login" className="font-bold text-ink-soft underline">Sudah punya akun? Masuk</Link>}
+    </div>
+  )
+}

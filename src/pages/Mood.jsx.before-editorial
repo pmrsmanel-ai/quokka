@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
+import { Btn, Input, Title } from '../components/ui.jsx'
+import useLocalStorage from '../hooks/useLocalStorage.js'
+import { MOODS } from '../data/demo.js'
+import { dayKey } from '../lib/util.js'
+
+export default function Mood() {
+  const [moods, setMoods] = useLocalStorage('quokka:moods', {})
+  const [sel, setSel] = useState(''), [note, setNote] = useState(''), [err, setErr] = useState('')
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth()
+  const days = new Date(y, m + 1, 0).getDate(), offset = new Date(y, m, 1).getDay()
+  const save = () => {
+    if (!sel) return setErr('Pilih satu mood dulu.')
+    if (note.length > 200) return setErr('Catatan maksimal 200 karakter.')
+    setMoods({ ...moods, [dayKey()]: { id: sel, note: note.trim() } }); setSel(''); setNote(''); setErr('')
+  }
+  const data = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(Date.now() - (13 - i) * 864e5), e = moods[dayKey(d)]
+    return { day: d.getDate(), score: MOODS.find((x) => x.id === e?.id)?.score ?? 0 }
+  })
+  return (
+    <div className="grid gap-5">
+      <Title sub="Semua perasaan boleh hadir.">Mood Tracker</Title>
+      <div className="rounded-3xl bg-white p-5 shadow-sm grid gap-3">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          {MOODS.map((x) => (
+            <button key={x.id} onClick={() => setSel(x.id)} aria-pressed={sel === x.id} style={{ background: x.color }}
+              className={`rounded-2xl py-3 text-sm font-bold ${sel === x.id ? 'ring-4 ring-orange' : ''}`}><span className="block text-2xl">{x.emoji}</span>{x.label}</button>
+          ))}
+        </div>
+        <Input label="Penyebabnya (opsional)" value={note} onChange={(e) => setNote(e.target.value)} />
+        {err && <p role="alert" className="text-sm font-semibold text-orange-deep">{err}</p>}
+        <Btn onClick={save} className="justify-self-start">Simpan mood hari ini</Btn>
+      </div>
+      <div className="rounded-3xl bg-sun-soft p-5">
+        <h2 className="font-extrabold mb-2">{now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</h2>
+        <div className="grid grid-cols-7 gap-1 text-center text-sm">
+          {Array.from({ length: offset }, (_, i) => <span key={'o' + i} />)}
+          {Array.from({ length: days }, (_, i) => {
+            const k = dayKey(new Date(y, m, i + 1)), mo = MOODS.find((x) => x.id === moods[k]?.id)
+            return <span key={k} title={moods[k]?.note || ''} className="rounded-xl bg-white/70 py-1.5">{mo ? mo.emoji : i + 1}</span>
+          })}
+        </div>
+      </div>
+      <div className="rounded-3xl bg-lilac-soft p-5">
+        <h2 className="font-extrabold">14 hari terakhir</h2>
+        <div className="h-36"><ResponsiveContainer width="100%" height="100%"><BarChart data={data}>
+          <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} /><YAxis hide domain={[0, 5]} />
+          <Bar dataKey="score" fill="#9B86DB" radius={8} /></BarChart></ResponsiveContainer></div>
+        <p className="text-xs text-ink-soft">Tinggi batang: 1 (sedih) sampai 5 (senang). Hari kosong tidak dicatat.</p>
+      </div>
+    </div>
+  )
+}

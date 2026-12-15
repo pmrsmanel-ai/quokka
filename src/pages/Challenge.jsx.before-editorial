@@ -1,0 +1,41 @@
+﻿import { Award } from 'lucide-react'
+import { Btn, Ghost, Title } from '../components/ui.jsx'
+import useLocalStorage from '../hooks/useLocalStorage.js'
+import { dayKey } from '../lib/util.js'
+import CHALLENGES from '../data/challenges.js'
+
+const BADGES = [['Langkah pertama', (h) => h.length >= 1], ['Konsisten', (h) => h.length >= 3], ['Pengumpul 100 poin', (h, p) => p >= 100]]
+
+export default function Challenge() {
+  const [s, setS] = useLocalStorage('quokka:challenge', { active: null, history: [], points: 0 })
+  const a = s.active && { ...s.active, c: CHALLENGES.find((x) => x.id === s.active.id) }
+  const start = (id) => setS({ ...s, active: { id, checks: [] } })
+  const check = () => {
+    const checks = [...s.active.checks, dayKey()], c = CHALLENGES.find((x) => x.id === s.active.id)
+    if (checks.length >= c.days) setS({ active: null, points: s.points + c.pts, history: [{ id: c.id, title: c.title, date: dayKey() }, ...s.history] })
+    else setS({ ...s, active: { ...s.active, checks } })
+  }
+  return (
+    <div className="grid gap-5">
+      <Title sub="Tantangan kecil, jalani dengan ritmemu sendiri. Tidak ada peringkat.">Self Challenge</Title>
+      <div className="rounded-3xl bg-sun-soft p-5 flex flex-wrap items-center gap-3"><b className="text-lg">{s.points} poin</b>
+        {BADGES.map(([n, f]) => <span key={n} className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold ${f(s.history, s.points) ? 'bg-sun' : 'bg-white/60 text-ink-soft'}`}><Award size={14} />{n}</span>)}</div>
+      {a && (
+        <div className="rounded-3xl bg-mint-soft p-5 grid gap-2"><h2 className="font-extrabold">Sedang berjalan: {a.c.title}</h2>
+          <p>{a.checks.length} dari {a.c.days} hari</p>
+          <div className="flex gap-2"><Btn disabled={a.checks.includes(dayKey())} onClick={check}>{a.checks.includes(dayKey()) ? 'Sudah dicatat hari ini' : 'Aku sudah melakukannya'}</Btn>
+            <Ghost onClick={() => setS({ ...s, active: null })}>Berhenti dulu</Ghost></div></div>
+      )}
+      <div className="grid sm:grid-cols-2 gap-3">
+        {CHALLENGES.map((c) => (
+          <div key={c.id} className="rounded-3xl bg-white p-4 shadow-sm flex flex-col gap-2"><b>{c.title}</b>
+            <span className="text-sm text-ink-soft">{c.days} hari Â· {c.pts} poin</span>
+            <Btn disabled={!!a} onClick={() => start(c.id)} className="justify-self-start text-sm">Mulai</Btn></div>
+        ))}
+      </div>
+      <h2 className="font-extrabold">Riwayat</h2>
+      {s.history.length === 0 ? <p className="text-ink-soft">Belum ada tantangan yang selesai.</p> : <ul className="grid gap-1">{s.history.map((h, i) => <li key={i}>{h.date}: {h.title}</li>)}</ul>}
+    </div>
+  )
+}
+

@@ -1,0 +1,161 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import Icon from './Icon.jsx'
+import Mascot from './Mascot.jsx'
+import { NAV } from '../data/demo.js'
+
+const primaryNav = NAV.filter((item) => item.main)
+const secondaryNav = NAV.filter((item) => !item.main)
+
+function Brand() {
+  return (
+    <NavLink
+      to="/dashboard"
+      className="flex shrink-0 items-center gap-2"
+      aria-label="QUOKKA Beranda"
+    >
+      <Mascot size={40} className="!animate-none" />
+      <span className="text-xl font-extrabold tracking-tight text-forest">
+        QUOKKA<span className="text-coral">.</span>
+      </span>
+    </NavLink>
+  )
+}
+
+function NavigationLink({ item, mobile = false }) {
+  return (
+    <NavLink
+      to={item.to}
+      className={({ isActive }) =>
+        mobile
+          ? `flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-bold transition-colors ${
+              isActive
+                ? 'bg-sage-light text-forest'
+                : 'text-forest-light hover:bg-sage-soft'
+            }`
+          : `flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
+              isActive
+                ? 'bg-sage-light text-forest'
+                : 'text-forest-light hover:bg-sage-soft hover:text-forest'
+            }`
+      }
+    >
+      <Icon name={item.icon} size={mobile ? 20 : 16} />
+      <span className={mobile ? 'truncate max-w-full' : ''}>
+        {item.label}
+      </span>
+    </NavLink>
+  )
+}
+
+function MoreFeatures({ mobile = false }) {
+  if (!secondaryNav.length) return null
+
+  return (
+    <details className={`relative ${mobile ? 'md:hidden' : 'hidden md:block'}`}>
+      <summary
+        className="flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-2 text-xs font-bold text-forest-light transition-colors hover:bg-sage-soft hover:text-forest [&::-webkit-details-marker]:hidden"
+        aria-label="Buka fitur lainnya"
+      >
+        {mobile ? (
+          <>
+            <Icon name="Menu" size={21} />
+            <span className="text-[10px]">Lainnya</span>
+          </>
+        ) : (
+          <>
+            Fitur lainnya
+            <Icon name="ChevronDown" size={15} />
+          </>
+        )}
+      </summary>
+
+      <div
+        className={`absolute z-50 mt-3 w-56 rounded-2xl border border-sand bg-white p-2 shadow-xl ${
+          mobile ? 'right-0 bottom-full mb-2 mt-0' : 'right-0 top-full'
+        }`}
+      >
+        {secondaryNav.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${
+                isActive
+                  ? 'bg-sage-light text-forest'
+                  : 'text-forest-light hover:bg-sage-soft'
+              }`
+            }
+          >
+            <Icon name={item.icon} size={19} />
+            {item.label}
+          </NavLink>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+export default function Layout() {
+  return (
+    <div className="min-h-screen min-h-dvh bg-ivory text-forest">
+
+      {/* HEADER */}
+      <header className="sticky top-0 z-40 border-b border-sand/70 bg-ivory/95 backdrop-blur-xl">
+        <div className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+
+          <Brand />
+
+          {/* TABLET AND DESKTOP NAVIGATION */}
+          <nav
+            className="hidden min-w-0 items-center gap-1 md:flex"
+            aria-label="Navigasi utama"
+          >
+            {primaryNav.map((item) => (
+              <NavigationLink key={item.to} item={item} />
+            ))}
+
+            <MoreFeatures />
+          </nav>
+
+          {/* MOBILE ADDITIONAL FEATURES */}
+          <MoreFeatures mobile />
+        </div>
+      </header>
+
+      {/* PAGE CONTENT */}
+      <main className="mx-auto w-full max-w-7xl min-w-0 px-4 pb-28 pt-6 sm:px-6 md:pb-12 md:pt-8 lg:px-10">
+        <Outlet />
+      </main>
+
+      {/* FOOTER */}
+      <footer className="border-t border-sand/70 px-4 py-6 sm:px-6 lg:px-10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 text-xs leading-relaxed text-sage sm:flex-row sm:items-center sm:justify-between">
+          <span>© {new Date().getFullYear()} QUOKKA. Digital Wellbeing.</span>
+          <span>
+            QUOKKA bukan pengganti psikolog atau tenaga profesional.
+          </span>
+        </div>
+      </footer>
+
+      {/* MOBILE BOTTOM NAVIGATION */}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-sand/80 bg-ivory/95 px-2 pt-2 backdrop-blur-xl md:hidden"
+        style={{
+          paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
+        }}
+        aria-label="Navigasi utama mobile"
+      >
+        <div className="mx-auto flex w-full max-w-lg items-stretch justify-around gap-1">
+          {primaryNav.map((item) => (
+            <NavigationLink
+              key={item.to}
+              item={item}
+              mobile
+            />
+          ))}
+        </div>
+      </nav>
+
+    </div>
+  )
+}

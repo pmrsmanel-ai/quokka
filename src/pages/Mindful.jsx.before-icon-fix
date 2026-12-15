@@ -1,0 +1,519 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Title } from '../components/ui.jsx'
+
+const ACTS = [
+  {
+    id: 'napas',
+    title: 'Latihan pernapasan',
+    description: 'Berhenti sejenak dan atur napas dengan perlahan.',
+    emoji: 'ðŸŒ¬ï¸',
+    duration: '1â€“3 menit',
+    breath: true,
+    steps: [],
+  },
+  {
+    id: 'relaks',
+    title: 'Relaksasi sederhana',
+    description: 'Lepaskan ketegangan kecil yang mungkin kamu rasakan.',
+    emoji: 'ðŸ§˜',
+    duration: '2 menit',
+    steps: [
+      'Duduk nyaman dan turunkan bahumu.',
+      'Kencangkan kepalan tangan selama 5 detik, lalu lepaskan.',
+      'Kendurkan rahang dan dahi.',
+      'Tarik napas pelan tiga kali.',
+    ],
+  },
+  {
+    id: 'grounding',
+    title: 'Grounding 5-4-3-2-1',
+    description: 'Kembali memperhatikan hal-hal di sekitarmu.',
+    emoji: 'ðŸŒ¿',
+    duration: '3 menit',
+    steps: [
+      'Sebutkan 5 benda yang kamu lihat.',
+      'Sentuh 4 benda dan rasakan teksturnya.',
+      'Dengarkan 3 suara di sekitarmu.',
+      'Cari 2 aroma di sekitarmu.',
+      'Rasakan 1 hal di mulutmu, lalu tarik napas.',
+    ],
+  },
+  {
+    id: 'jeda',
+    title: 'Jeda dari media sosial',
+    description: 'Berikan perhatianmu kesempatan untuk beristirahat.',
+    emoji: 'ðŸ“µ',
+    duration: '5 menit',
+    steps: [
+      'Letakkan ponsel di tempat yang tidak terjangkau.',
+      'Minum segelas air.',
+      'Lihat ke luar jendela selama 2 menit.',
+      'Kembali menggunakan ponsel hanya jika kamu memang ingin.',
+    ],
+  },
+  {
+    id: 'kreatif',
+    title: 'Aktivitas kreatif',
+    description: 'Lakukan sesuatu tanpa perlu menilai hasilnya.',
+    emoji: 'ðŸŽ¨',
+    duration: '3 menit',
+    steps: [
+      'Ambil kertas dan pena.',
+      'Gambar apa pun selama 3 menit tanpa menilainya.',
+      'Beri judul pada gambarmu.',
+    ],
+  },
+  {
+    id: 'refleksi',
+    title: 'Refleksi singkat',
+    description: 'Luangkan waktu untuk mendengarkan dirimu sendiri.',
+    emoji: 'ðŸ’­',
+    duration: '2 menit',
+    steps: [
+      'Apa yang kamu rasakan sekarang?',
+      'Apa satu hal kecil yang membuatmu lega hari ini?',
+      'Apa yang ingin kamu berikan pada dirimu sendiri?',
+    ],
+  },
+]
+
+const PHASES = [
+  { label: 'Tarik napas', duration: 4, scale: 1.25 },
+  { label: 'Tahan', duration: 4, scale: 1.25 },
+  { label: 'Hembuskan', duration: 6, scale: 0.85 },
+]
+
+function BreathExercise() {
+  const [running, setRunning] = useState(true)
+  const [elapsed, setElapsed] = useState(0)
+  const [soundEnabled, setSoundEnabled] = useState(false)
+  const audioRef = useRef(null)
+
+  useEffect(() => {
+    if (!running) return undefined
+
+    const timer = window.setInterval(() => {
+      setElapsed((value) => value + 1)
+    }, 1000)
+
+    return () => window.clearInterval(timer)
+  }, [running])
+
+  const cycleDuration = 14
+  const position = elapsed % cycleDuration
+
+  let phaseIndex = 0
+  if (position >= 4 && position < 8) phaseIndex = 1
+  if (position >= 8) phaseIndex = 2
+
+  const phase = PHASES[phaseIndex]
+  const phaseElapsed = phaseIndex === 0
+    ? position
+    : phaseIndex === 1
+      ? position - 4
+      : position - 8
+
+  const remaining = phase.duration - phaseElapsed
+  const cycles = Math.floor(elapsed / cycleDuration)
+
+  const toggleSound = async () => {
+    if (soundEnabled) {
+      setSoundEnabled(false)
+      return
+    }
+
+    try {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext
+
+      if (!AudioContextClass) {
+        alert('Browser ini belum mendukung pemutaran suara.')
+        return
+      }
+
+      if (!audioRef.current) {
+        const context = new AudioContextClass()
+        const buffer = context.createBuffer(
+          1,
+          context.sampleRate * 2,
+          context.sampleRate
+        )
+
+        const channel = buffer.getChannelData(0)
+
+        for (let i = 0; i < channel.length; i++) {
+          channel[i] = (Math.random() * 2 - 1) * 0.7
+        }
+
+        const source = context.createBufferSource()
+        const filter = context.createBiquadFilter()
+        const gain = context.createGain()
+
+        source.buffer = buffer
+        source.loop = true
+
+        filter.type = 'lowpass'
+        filter.frequency.value = 500
+
+        gain.gain.value = 0
+
+        source.connect(filter)
+        filter.connect(gain)
+        gain.connect(context.destination)
+        source.start()
+
+        audioRef.current = { context, source, filter, gain }
+      }
+
+      await audioRef.current.context.resume()
+      setSoundEnabled(true)
+    } catch (error) {
+      console.error('Audio initialization failed:', error)
+      alert('Suara belum dapat diputar. Silakan coba lagi.')
+    }
+  }
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+
+    const { context, filter, gain } = audio
+    const now = context.currentTime
+
+    const shouldPlay = soundEnabled && running && phaseIndex !== 1
+
+    gain.gain.cancelScheduledValues(now)
+    gain.gain.setTargetAtTime(
+      shouldPlay ? 0.035 : 0,
+      now,
+      0.7
+    )
+
+    filter.frequency.setTargetAtTime(
+      phaseIndex === 0 ? 650 : 380,
+      now,
+      0.7
+    )
+  }, [soundEnabled, running, phaseIndex])
+
+  useEffect(() => {
+    return () => {
+      const audio = audioRef.current
+      if (!audio) return
+
+      try {
+        audio.source.stop()
+        audio.context.close()
+      } catch {
+        // Audio sudah dihentikan.
+      }
+
+      audioRef.current = null
+    }
+  }, [])
+
+  const reset = () => {
+    setElapsed(0)
+    setRunning(true)
+  }
+
+  return (
+    <div className="text-center">
+      <p className="text-sm font-semibold text-ink-soft">
+        Ikuti ritme yang terasa nyaman. Tidak perlu memaksakan napas.
+      </p>
+
+      <div className="relative mx-auto my-9 grid h-56 w-56 place-items-center">
+        <div
+          className="absolute inset-0 rounded-full bg-sage-light opacity-60 transition-transform duration-[4000ms] ease-in-out"
+          style={{ transform: `scale(${phase.scale})` }}
+        />
+        <div className="relative grid h-40 w-40 place-items-center rounded-full bg-forest text-white shadow-lg">
+          <div>
+            <p className="text-2xl font-bold">{remaining}</p>
+            <p className="mt-1 text-sm font-medium">{phase.label}</p>
+          </div>
+        </div>
+      </div>
+
+      <p className="text-sm text-ink-soft">
+        Putaran selesai: <strong className="text-forest">{cycles}</strong>
+      </p>
+
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => setRunning((value) => !value)}
+          className="rounded-full bg-forest px-7 py-3 text-sm font-bold text-white transition hover:bg-forest-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+        >
+          {running ? 'Jeda latihan' : 'Lanjutkan'}
+        </button>
+
+        <button
+          type="button"
+          onClick={reset}
+          className="rounded-full border border-sand-dark bg-white px-7 py-3 text-sm font-bold text-forest transition hover:bg-ivory"
+        >
+          Ulangi
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-pressed={soundEnabled}
+        className={`mx-auto mt-5 flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
+          soundEnabled
+            ? 'bg-sage-light text-forest'
+            : 'border border-sand-dark bg-white text-forest hover:bg-ivory'
+        }`}
+      >
+        <span aria-hidden="true">{soundEnabled ? '🔊' : '🔈'}</span>
+        {soundEnabled ? 'Suara napas aktif' : 'Aktifkan suara napas'}
+      </button>
+
+      <p className="mt-3 text-xs text-ink-soft">
+        Suara lembut mengikuti tarikan dan hembusan napas. Saat menahan napas, suara berhenti.
+      </p>
+
+      <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+        Jika merasa tidak nyaman atau pusing, hentikan latihan dan bernapaslah seperti biasa.
+      </p>
+    </div>
+  )
+}
+
+function ActivityCard({ activity, onSelect }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(activity)}
+      className="group flex h-full flex-col rounded-3xl border border-sand bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:border-sage hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-sage-light text-3xl">
+          {activity.emoji}
+        </span>
+        <span className="rounded-full bg-ivory px-3 py-1 text-xs font-semibold text-ink-soft">
+          {activity.duration}
+        </span>
+      </div>
+
+      <h3 className="mt-5 font-heading text-xl font-bold text-forest">
+        {activity.title}
+      </h3>
+
+      <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-soft">
+        {activity.description}
+      </p>
+
+      <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-sage transition group-hover:text-forest">
+        Mulai aktivitas <span aria-hidden="true">â†’</span>
+      </span>
+    </button>
+  )
+}
+
+export default function Mindful() {
+  const [activity, setActivity] = useState(null)
+  const [step, setStep] = useState(0)
+  const [completed, setCompleted] = useState(false)
+
+  const totalSteps = activity?.steps?.length || 0
+  const progress = useMemo(
+    () => totalSteps ? ((step + 1) / totalSteps) * 100 : 0,
+    [step, totalSteps],
+  )
+
+  const openActivity = (item) => {
+    setActivity(item)
+    setStep(0)
+    setCompleted(false)
+  }
+
+  const closeActivity = () => {
+    setActivity(null)
+    setStep(0)
+    setCompleted(false)
+  }
+
+  const finishActivity = () => setCompleted(true)
+
+  const restartActivity = () => {
+    setStep(0)
+    setCompleted(false)
+  }
+
+  if (activity) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <button
+          type="button"
+          onClick={closeActivity}
+          className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-ink-soft transition hover:text-forest"
+        >
+          <span aria-hidden="true">â†</span> Kembali ke Mindful Break
+        </button>
+
+        <section className="overflow-hidden rounded-[2rem] border border-sand bg-white shadow-sm">
+          <div className="bg-sage-light px-6 py-8 text-center sm:px-10">
+            <span className="text-5xl" aria-hidden="true">{activity.emoji}</span>
+            <h1 className="mt-4 font-heading text-2xl font-bold text-forest sm:text-3xl">
+              {activity.title}
+            </h1>
+            <p className="mt-2 text-sm text-ink-soft">{activity.description}</p>
+          </div>
+
+          <div className="p-6 sm:p-10">
+            {activity.breath ? (
+              <BreathExercise />
+            ) : completed ? (
+              <div className="py-8 text-center">
+                <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-sage-light text-4xl">
+                  ðŸŒ±
+                </div>
+                <h2 className="mt-5 font-heading text-2xl font-bold text-forest">
+                  Kamu sudah meluangkan waktu untuk dirimu.
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                  Terima kasih sudah memberi dirimu jeda. Tidak perlu sempurna, satu langkah kecil juga berarti.
+                </p>
+                <div className="mt-7 flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={restartActivity}
+                    className="rounded-full border border-sand-dark px-6 py-3 text-sm font-bold text-forest hover:bg-ivory"
+                  >
+                    Ulangi aktivitas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeActivity}
+                    className="rounded-full bg-forest px-6 py-3 text-sm font-bold text-white hover:bg-forest-dark"
+                  >
+                    Selesai
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="font-semibold text-forest">
+                    Langkah {step + 1} dari {totalSteps}
+                  </span>
+                  <span className="text-ink-soft">
+                    {Math.round(progress)}%
+                  </span>
+                </div>
+
+                <div
+                  className="mt-3 h-2 overflow-hidden rounded-full bg-ivory"
+                  role="progressbar"
+                  aria-label="Progres aktivitas"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(progress)}
+                >
+                  <div
+                    className="h-full rounded-full bg-sage transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+
+                <div className="grid min-h-52 place-items-center py-8 text-center">
+                  <p className="max-w-xl font-heading text-2xl font-semibold leading-relaxed text-forest sm:text-3xl">
+                    {activity.steps[step]}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sand pt-5">
+                  <button
+                    type="button"
+                    disabled={step === 0}
+                    onClick={() => setStep((value) => Math.max(0, value - 1))}
+                    className="rounded-full border border-sand-dark px-5 py-3 text-sm font-bold text-forest transition hover:bg-ivory disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Sebelumnya
+                  </button>
+
+                  {step < totalSteps - 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => setStep((value) => value + 1)}
+                      className="rounded-full bg-forest px-7 py-3 text-sm font-bold text-white transition hover:bg-forest-dark"
+                    >
+                      Lanjut
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={finishActivity}
+                      className="rounded-full bg-forest px-7 py-3 text-sm font-bold text-white transition hover:bg-forest-dark"
+                    >
+                      Selesaikan aktivitas
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <Title sub="Beberapa menit untuk beristirahat, bernapas, dan kembali memperhatikan dirimu.">
+        Mindful Break
+      </Title>
+
+      <section className="mb-8 mt-6 flex flex-col gap-5 overflow-hidden rounded-[2rem] bg-forest p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-9">
+        <div className="max-w-xl">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-sage-light">
+            A little pause for you
+          </p>
+          <h2 className="mt-3 font-heading text-2xl font-bold leading-tight sm:text-3xl">
+            Tidak harus selalu produktif. Kamu boleh berhenti sejenak.
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-white/75">
+            Pilih aktivitas sederhana yang terasa cocok untukmu hari ini. Tidak ada target dan tidak ada penilaian.
+          </p>
+        </div>
+        <div className="grid h-24 w-24 shrink-0 place-items-center self-center rounded-full bg-white/10 text-5xl sm:h-32 sm:w-32">
+          ðŸ§˜
+        </div>
+      </section>
+
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-heading text-xl font-bold text-forest">
+            Temukan jedamu
+          </h2>
+          <p className="mt-1 text-sm text-ink-soft">
+            Pilih salah satu aktivitas untuk memulai.
+          </p>
+        </div>
+        <span className="text-xs font-semibold text-ink-soft">
+          {ACTS.length} aktivitas
+        </span>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {ACTS.map((item) => (
+          <ActivityCard
+            key={item.id}
+            activity={item}
+            onSelect={openActivity}
+          />
+        ))}
+      </div>
+
+      <div className="mt-8 rounded-3xl border border-sand bg-ivory p-5 sm:p-6">
+        <p className="text-sm leading-relaxed text-ink-soft">
+          <strong className="text-forest">Ingat:</strong> Mindful Break bukan perlombaan untuk menjadi tenang. Kamu boleh memilih aktivitas lain, berhenti kapan saja, atau kembali mencobanya nanti.
+        </p>
+      </div>
+    </div>
+  )
+}

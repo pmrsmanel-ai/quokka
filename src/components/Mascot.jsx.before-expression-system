@@ -1,0 +1,23 @@
+// Maskot QUOKKA: kuokka kecil yang tersenyum. Ukuran diatur lewat prop `size`.
+export default function Mascot({ size = 160, mood = 'happy', className = '' }) {
+  const mouth = mood === 'calm' ? 'M82 112 Q100 120 118 112' : 'M78 108 Q100 132 122 108'
+  return (
+    <svg viewBox="0 0 200 200" width={size} height={size} role="img" aria-label="Maskot QUOKKA" className={`mascot-bob ${className}`}>
+      <ellipse cx="100" cy="188" rx="48" ry="7" fill="#3A3350" opacity=".12" />
+      <circle cx="46" cy="56" r="22" fill="#D98A4E" />
+      <circle cx="154" cy="56" r="22" fill="#D98A4E" />
+      <circle cx="46" cy="58" r="11" fill="#FFC9A0" />
+      <circle cx="154" cy="58" r="11" fill="#FFC9A0" />
+      <ellipse cx="100" cy="120" rx="68" ry="62" fill="#E8A066" />
+      <ellipse cx="100" cy="132" rx="46" ry="38" fill="#FFE3CC" />
+      <ellipse className="mascot-eye" cx="74" cy="98" rx="7" ry="9" fill="#3A3350" />
+      <ellipse className="mascot-eye" cx="126" cy="98" rx="7" ry="9" fill="#3A3350" />
+      <circle cx="76" cy="95" r="2.5" fill="#fff" />
+      <circle cx="128" cy="95" r="2.5" fill="#fff" />
+      <circle cx="58" cy="116" r="9" fill="#FF9F5A" opacity=".45" />
+      <circle cx="142" cy="116" r="9" fill="#FF9F5A" opacity=".45" />
+      <ellipse cx="100" cy="108" rx="9" ry="6" fill="#3A3350" />
+      <path d={mouth} fill="none" stroke="#3A3350" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  )
+}

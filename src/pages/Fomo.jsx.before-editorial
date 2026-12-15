@@ -1,0 +1,52 @@
+import { useState } from 'react'
+import { Btn, Note, Title } from '../components/ui.jsx'
+import useLocalStorage from '../hooks/useLocalStorage.js'
+import { dayKey } from '../lib/util.js'
+
+const Q = [
+  ['Aku khawatir ketinggalan kabar terbaru kalau tidak membuka media sosial.', 'Mengenali pemicu: catat kapan dorongan untuk mengecek muncul.'],
+  ['Aku sering mengecek notifikasi, bahkan saat sedang melakukan hal lain.', 'Mengurangi cek notifikasi: matikan notifikasi yang tidak penting selama 1 jam.'],
+  ['Aku merasa gelisah saat beberapa waktu tidak membuka media sosial.', 'Jeda singkat: coba latihan pernapasan di Mindful Break.'],
+  ['Aku sering membandingkan hidupku dengan unggahan orang lain.', 'Melatih penerimaan diri: tulis tiga hal yang kamu syukuri.'],
+  ['Aku sulit menikmati kegiatan tanpa mengecek ponsel.', 'Aktivitas tanpa ponsel: coba tantangan makan tanpa ponsel.'],
+  ['Aku merasa harus membagikan momen agar terasa berarti.', 'Menikmati momen untuk dirimu sendiri tanpa membagikannya.'],
+]
+const OPT = ['Tidak pernah', 'Kadang', 'Sering', 'Selalu']
+const band = (s) => (s <= 6 ? 'Rasa takut tertinggalmu tampak ringan saat ini.' : s <= 12 ? 'Rasa takut tertinggal kadang muncul untukmu.' : 'Rasa takut tertinggal cukup sering terasa untukmu.')
+
+export default function Fomo() {
+  const [a, setA] = useState(Array(Q.length).fill(-1)), [res, setRes] = useState(null), [err, setErr] = useState('')
+  const [hist, setHist] = useLocalStorage('quokka:fomo', [])
+  const submit = () => {
+    if (a.includes(-1)) return setErr('Jawab semua pertanyaan dulu, ya.')
+    const score = a.reduce((x, y) => x + y, 0)
+    const top = a.map((v, i) => [v, i]).sort((p, q) => q[0] - p[0]).slice(0, 2).filter((p) => p[0] > 0).map((p) => Q[p[1]][1])
+    setRes({ score, top }); setErr(''); setHist([{ date: dayKey(), score }, ...hist].slice(0, 20))
+  }
+  if (res) return (
+    <div className="grid gap-4">
+      <Title>Gambaran refleksimu</Title>
+      <div className="rounded-3xl bg-sky-soft p-5"><p className="text-lg font-extrabold">{band(res.score)}</p>
+        <p className="text-sm text-ink-soft mt-1">Ini hanya gambaran dari jawabanmu hari ini, bukan penilaian atau diagnosis.</p></div>
+      <div className="rounded-3xl bg-mint-soft p-5"><h2 className="font-extrabold mb-2">Yang bisa dicoba, kalau kamu mau</h2>
+        <ul className="grid gap-2 list-disc pl-5">{(res.top.length ? res.top : ['Pertahankan kebiasaan baikmu dan tetap kenali perasaanmu lewat jurnal.']).map((t) => <li key={t}>{t}</li>)}</ul></div>
+      <Btn onClick={() => { setRes(null); setA(Array(Q.length).fill(-1)) }} className="justify-self-start">Ulangi</Btn>
+      <Note />
+    </div>
+  )
+  return (
+    <div className="grid gap-4">
+      <Title sub="Tidak ada jawaban benar atau salah. Jawab sesuai yang kamu rasakan.">FoMO Check</Title>
+      {Q.map(([q], i) => (
+        <fieldset key={q} className="rounded-3xl bg-white p-4 shadow-sm"><legend className="font-bold px-1">{q}</legend>
+          <div className="mt-2 flex flex-wrap gap-2">{OPT.map((o, v) => (
+            <button key={o} type="button" aria-pressed={a[i] === v} onClick={() => setA(a.map((x, j) => (j === i ? v : x)))}
+              className={`rounded-full px-4 py-1.5 text-sm font-bold ${a[i] === v ? 'bg-orange text-white' : 'bg-sky-soft'}`}>{o}</button>))}</div></fieldset>
+      ))}
+      {err && <p role="alert" className="font-semibold text-orange-deep">{err}</p>}
+      <Btn onClick={submit} className="justify-self-start">Lihat gambaran</Btn>
+      {hist.length > 0 && <p className="text-sm text-ink-soft">Terakhir dicoba: {hist[0].date}</p>}
+      <Note />
+    </div>
+  )
+}

@@ -1,0 +1,47 @@
+import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import { Area, Btn, Chips, Note, Title } from '../components/ui.jsx'
+import useLocalStorage from '../hooks/useLocalStorage.js'
+import { dayKey } from '../lib/util.js'
+
+const EMPTY = { act: '', after: '', left: '', pos: '', grat: '' }
+export default function Diary() {
+  const [items, setItems] = useLocalStorage('quokka:diary', [])
+  const [f, setF] = useState(EMPTY), [err, setErr] = useState('')
+  const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
+  const save = (e) => {
+    e.preventDefault()
+    if (!Object.values(f).some((x) => x.trim())) return setErr('Isi minimal satu pertanyaan dulu, ya.')
+    setItems([{ id: Date.now(), date: dayKey(), ...f }, ...items]); setF(EMPTY); setErr('')
+  }
+  return (
+    <div>
+      <Title sub="Jawab seperlunya. Jurnal ini hanya tersimpan di perangkatmu.">Digital Diary</Title>
+      <form onSubmit={save} className="grid gap-4 rounded-3xl bg-white p-5 shadow-sm">
+        <Area label="Apa yang paling banyak saya lakukan di media sosial hari ini?" value={f.act} onChange={set('act')} />
+        <div className="text-sm font-semibold text-ink-soft">Setelah membuka media sosial, saya merasa…<Chips options={['Senang', 'Biasa saja', 'Tertekan']} value={f.after} onChange={set('after')} /></div>
+        <div className="text-sm font-semibold text-ink-soft">Saya merasa tertinggal saat melihat aktivitas orang lain<Chips options={['Tidak', 'Sedikit', 'Ya']} value={f.left} onChange={set('left')} /></div>
+        <Area label="Hal positif yang saya lakukan hari ini" value={f.pos} onChange={set('pos')} />
+        <Area label="Hal yang saya syukuri hari ini" value={f.grat} onChange={set('grat')} />
+        {err && <p role="alert" className="text-sm font-semibold text-orange-deep">{err}</p>}
+        <Btn type="submit">Simpan jurnal</Btn>
+      </form>
+      <h2 className="mt-6 mb-2 text-lg font-extrabold">Riwayat</h2>
+      {items.length === 0 && <p className="text-ink-soft">Belum ada jurnal. Tulis yang pertama kapan pun kamu siap.</p>}
+      <div className="grid gap-3">
+        {items.map((it) => (
+          <article key={it.id} className="rounded-2xl bg-sky-soft p-4 text-sm">
+            <div className="flex justify-between font-bold"><span>{it.date}</span>
+              <button aria-label="Hapus jurnal" onClick={() => setItems(items.filter((x) => x.id !== it.id))}><Trash2 size={16} /></button></div>
+            {it.act && <p className="mt-1">Aktivitas: {it.act}</p>}
+            {it.after && <p>Perasaan: {it.after}</p>}
+            {it.left && <p>Merasa tertinggal: {it.left}</p>}
+            {it.pos && <p>Positif: {it.pos}</p>}
+            {it.grat && <p>Syukur: {it.grat}</p>}
+          </article>
+        ))}
+      </div>
+      <Note />
+    </div>
+  )
+}

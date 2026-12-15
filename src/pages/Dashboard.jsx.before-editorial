@@ -1,0 +1,395 @@
+﻿
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from 'recharts'
+import Mascot from '../components/Mascot.jsx'
+import Icon from '../components/Icon.jsx'
+import useLocalStorage from '../hooks/useLocalStorage.js'
+import { MOODS, NAV } from '../data/demo.js'
+import { dayKey as todayKey } from '../lib/util.js'
+import CHALLENGES from '../data/challenges.js'
+
+
+function greeting() {
+  const h = new Date().getHours()
+  if (h < 11) return 'Selamat pagi'
+  if (h < 15) return 'Selamat siang'
+  if (h < 19) return 'Selamat sore'
+  return 'Selamat malam'
+}
+
+function Progress({ value, total, color }) {
+  const percentage = total > 0
+    ? Math.min((value / total) * 100, 100)
+    : 0
+
+  return (
+    <div
+      className="h-3 rounded-full bg-white/70 overflow-hidden"
+      role="progressbar"
+      aria-valuenow={value}
+      aria-valuemax={total}
+    >
+      <div
+        className={`h-full rounded-full ${color}`}
+        style={{ width: `${percentage}%` }}
+      />
+    </div>
+  )
+}
+
+export default function Dashboard() {
+  const [profile] = useLocalStorage('quokka:profile', { name: '' })
+
+  const [moods, setMoods] = useLocalStorage(
+    'quokka:moods',
+    {}
+  )
+
+  const [diary] = useLocalStorage(
+    'quokka:diary',
+    []
+  )
+
+  const [challenge] = useLocalStorage(
+    'quokka:challenge',
+    { active: null, history: [], points: 0 }
+  )
+
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+
+  const today = todayKey()
+  const current = moods[today]
+
+  const currentMood = MOODS.find(
+    (m) => m.id === current?.id
+  )
+
+  // Menyimpan mood hari ini
+  const saveMood = (id) => {
+    if (note.length > 200) {
+      return setError('Catatan maksimal 200 karakter.')
+    }
+
+    setError('')
+
+    setMoods({
+      ...moods,
+      [today]: {
+        id,
+        note: note.trim(),
+      },
+    })
+
+    setNote('')
+  }
+
+  // Menghitung jumlah hari dengan jurnal
+  // dalam periode tujuh hari terakhir
+  const diaryStats = useMemo(() => {
+    const start = new Date()
+    start.setDate(start.getDate() - 6)
+
+    const startKey = todayKey(start)
+
+    const days = new Set(
+      diary
+        .filter((item) => {
+          return (
+            item.date >= startKey &&
+            item.date <= today
+          )
+        })
+        .map((item) => item.date)
+    )
+
+    return {
+      done: days.size,
+      total: 7,
+    }
+  }, [diary, today])
+
+  // Mengambil data mood tujuh hari terakhir
+  const week = useMemo(() => {
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date()
+      date.setDate(date.getDate() - (6 - index))
+
+      const key = todayKey(date)
+      const mood = moods[key]
+
+      const moodInfo = MOODS.find(
+        (m) => m.id === mood?.id
+      )
+
+      const isToday = key === today
+
+      return {
+        date: key,
+        day: isToday
+          ? 'Hari ini'
+          : date.toLocaleDateString('id-ID', {
+              weekday: 'short',
+            }),
+        score: moodInfo?.score ?? 0,
+      }
+    })
+  }, [moods, today])
+
+  // Mengambil tantangan yang sedang berjalan
+  const activeChallenge = challenge?.active
+
+  const challengeInfo = CHALLENGES.find(
+    (item) => item.id === activeChallenge?.id
+  )
+
+  const challengeDone = Array.isArray(activeChallenge?.checks)
+    ? activeChallenge.checks.length
+    : 0
+
+  const challengeTotal = challengeInfo?.days ?? 0
+
+  const name = profile.name || 'Teman'
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-6 gap-5">
+
+      {/* HEADER */}
+      <section className="md:col-span-6 flex items-center gap-4 rounded-[2rem] bg-orange-soft px-6 py-5">
+        <Mascot size={110} className="shrink-0" />
+
+        <div>
+          <h1 className="text-2xl md:text-3xl font-black leading-tight">
+            {greeting()}, {name}!
+          </h1>
+
+          <p className="mt-1 text-ink-soft">
+            {currentMood
+              ? `Kamu mencatat merasa ${currentMood.label.toLowerCase()} hari ini. Terima kasih sudah jujur pada dirimu.`
+              : 'Bagaimana perasaanmu hari ini? Tidak ada jawaban yang salah.'}
+          </p>
+        </div>
+      </section>
+
+      {/* MOOD HARI INI */}
+      <section className="md:col-span-4 rounded-3xl bg-white p-5 shadow-sm">
+
+        <h2 className="font-extrabold text-lg">
+          Mood hari ini
+        </h2>
+
+        <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2">
+
+          {MOODS.map((m) => (
+            <button
+              key={m.id}
+              onClick={() => saveMood(m.id)}
+              aria-pressed={current?.id === m.id}
+              className={`flex flex-col items-center gap-1 rounded-2xl py-3 text-sm font-bold transition-transform hover:scale-105 ${
+                current?.id === m.id
+                  ? 'ring-4 ring-orange'
+                  : ''
+              }`}
+              style={{ background: m.color }}
+            >
+              <span className="text-2xl" aria-hidden>
+                {m.emoji}
+              </span>
+
+              {m.label}
+            </button>
+          ))}
+
+        </div>
+
+        <label
+          className="mt-3 block text-sm font-semibold text-ink-soft"
+          htmlFor="mood-note"
+        >
+          Catatan singkat (opsional)
+        </label>
+
+        <input
+          id="mood-note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Apa yang membuatmu merasa begini?"
+          className="mt-1 w-full rounded-2xl border-2 border-orange-soft px-4 py-2.5 focus:border-orange outline-none"
+        />
+
+        {error && (
+          <p role="alert" className="mt-1 text-sm font-semibold text-orange-deep">
+            {error}
+          </p>
+        )}
+
+        {current?.note && (
+          <p className="mt-2 text-sm text-ink-soft">
+            Catatan terakhir: â€œ{current.note}â€
+          </p>
+        )}
+
+      </section>
+
+      {/* REFLEKSI MINGGUAN */}
+      <section className="md:col-span-2 rounded-3xl bg-sky-soft p-5">
+
+        <h2 className="font-extrabold text-lg">
+          Refleksi minggu ini
+        </h2>
+
+        <p className="text-sm text-ink-soft mt-1">
+          {diaryStats.done} dari {diaryStats.total} hari
+        </p>
+
+        <div className="mt-3">
+          <Progress
+            value={diaryStats.done}
+            total={diaryStats.total}
+            color="bg-sky"
+          />
+        </div>
+
+        <Link
+          to="/diary"
+          className="mt-4 inline-flex items-center gap-1 font-bold text-[#2B7DB0]"
+        >
+          Tulis jurnal
+          <Icon name="ChevronRight" size={18} />
+        </Link>
+
+      </section>
+
+      {/* TANTANGAN HARI INI */}
+      <section className="md:col-span-3 rounded-3xl bg-sun-soft p-5">
+
+        <h2 className="font-extrabold text-lg">
+          Tantangan hari ini
+        </h2>
+
+        {challengeInfo ? (
+          <>
+            <p className="mt-1">
+              {challengeInfo.title}
+            </p>
+
+            <div className="mt-3">
+              <Progress
+                value={challengeDone}
+                total={challengeTotal}
+                color="bg-sun"
+              />
+            </div>
+
+            <p className="mt-1 text-sm text-ink-soft">
+              Hari ke-{challengeDone} dari {challengeTotal}.
+              Pelan-pelan saja.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-ink-soft">
+              Belum ada tantangan yang sedang berjalan.
+              Yuk, pilih tantangan kecil hari ini!
+            </p>
+
+            <Link
+              to="/challenge"
+              className="mt-3 inline-flex items-center gap-1 font-bold text-ink"
+            >
+              Pilih tantangan
+              <Icon name="ChevronRight" size={18} />
+            </Link>
+          </>
+        )}
+
+        <Link
+          to="/challenge"
+          className="mt-3 block text-sm font-semibold text-ink-soft"
+        >
+          Lihat semua tantangan â†’
+        </Link>
+
+      </section>
+
+      {/* GRAFIK MOOD TUJUH HARI */}
+      <section className="md:col-span-3 rounded-3xl bg-lilac-soft p-5">
+
+        <h2 className="font-extrabold text-lg">
+          Mood 7 hari terakhir
+        </h2>
+
+        <div className="h-28 mt-2">
+
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={week}>
+
+              <XAxis
+                dataKey="day"
+                tickLine={false}
+                axisLine={false}
+                tick={{
+                  fontSize: 11,
+                  fill: '#6F6887',
+                }}
+              />
+
+              <Bar
+                dataKey="score"
+                radius={[8, 8, 8, 8]}
+              >
+
+                {week.map((d) => (
+                  <Cell
+                    key={d.date}
+                    fill={
+                      d.score
+                        ? '#9B86DB'
+                        : '#E2DAF5'
+                    }
+                  />
+                ))}
+
+              </Bar>
+
+            </BarChart>
+          </ResponsiveContainer>
+
+        </div>
+
+        <p className="text-xs text-ink-soft">
+          Grafik berdasarkan catatan mood yang kamu simpan.
+          Hari tanpa catatan ditampilkan kosong.
+        </p>
+
+      </section>
+
+      {/* JELAJAHI */}
+      <section className="md:col-span-6">
+
+        <h2 className="font-extrabold text-lg mb-3">
+          Jelajahi
+        </h2>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+
+          {NAV.filter((n) => n.to !== '/dashboard').map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              className="flex items-center gap-2 rounded-2xl bg-mint-soft px-4 py-3 font-bold hover:bg-mint/60 transition-colors"
+            >
+              <Icon name={n.icon} size={20} />
+              {n.label}
+            </Link>
+          ))}
+
+        </div>
+
+      </section>
+
+    </div>
+  )
+}
+
