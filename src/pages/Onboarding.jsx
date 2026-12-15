@@ -19,7 +19,9 @@ export default function Onboarding() {
   return (
     <div className="grid min-h-screen min-h-dvh place-items-center bg-ivory px-4 py-6 sm:py-10">
       <div className="grid w-full max-w-lg gap-4 rounded-[1.5rem] border border-sand/70 bg-white p-5 text-center shadow-sm sm:gap-5 sm:rounded-[2rem] sm:p-8">
-        <div className="flex justify-center">calm : happy} />'calm' : 'happy'} /></div>
+        <div className="flex justify-center">
+          <Mascot size={76} mood={s === 0 ? 'calm' : 'happy'} />
+        </div>
         {s < 2 ? (<><h1 className="text-2xl font-black">{SLIDES[s].t}</h1><p className="leading-relaxed text-forest-light">{SLIDES[s].d}</p></>) : (
           <div className="grid gap-3 text-left">
             <h1 className="text-2xl font-black text-center">Kenalan dulu, yuk</h1>
