@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Mascot from '../components/Mascot.jsx'
 import { Btn, Input } from '../components/ui.jsx'
@@ -32,6 +32,14 @@ const pwRule = (v, er) => { if (v.password.length < 6) er.password = 'Kata sandi
 
 export function Register() {
   const nav = useNavigate()
+  const enterGuest = () => {
+    const guestId = crypto.randomUUID()
+    localStorage.setItem('quokka:session', JSON.stringify({
+      type: 'guest',
+      guestId,
+    }))
+    nav('/dashboard', { replace: true })
+  }
   const f = useForm({ email: '', password: '', confirm: '' }, (v) => {
     const er = {}
     if (!EMAIL.test(v.email)) er.email = 'Format email belum benar.'
@@ -59,6 +67,14 @@ export function Register() {
 
 export function Login() {
   const nav = useNavigate()
+  const enterGuest = () => {
+    const guestId = crypto.randomUUID()
+    localStorage.setItem('quokka:session', JSON.stringify({
+      type: 'guest',
+      guestId,
+    }))
+    nav('/dashboard', { replace: true })
+  }
   const f = useForm({ email: '', password: '' }, (v) => {
     const er = {}
     if (!EMAIL.test(v.email)) er.email = 'Format email belum benar.'
@@ -87,6 +103,17 @@ export function Login() {
         <Input label="Kata sandi" type="password" value={f.v.password} onChange={f.set('password')} error={f.err.password} />
         {f.msg && <p role="alert" className="text-sm font-semibold text-red-700">{f.msg}</p>}
         <Btn type="submit">Masuk</Btn>
+        <div className="flex items-center gap-3 py-1 text-xs text-sage">
+          <span className="h-px flex-1 bg-sand" />
+          ATAU
+          <span className="h-px flex-1 bg-sand" />
+        </div>
+        <Btn type="button" onClick={enterGuest}>
+          Masuk sebagai Tamu
+        </Btn>
+        <p className="text-center text-xs leading-relaxed text-sage">
+          Coba QUOKKA tanpa membuat akun. Data demonstrasi tersimpan di browser ini.
+        </p>
         <Link to="/forgot" className="text-center text-sm font-bold text-forest underline underline-offset-4">Lupa kata sandi?</Link>
       </form>
     </Shell>
@@ -117,3 +144,4 @@ export function Forgot() {
     </Shell>
   )
 }
+

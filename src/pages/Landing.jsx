@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+﻿import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import Mascot from '../components/Mascot.jsx'
 import { rd } from '../lib/util.js'
@@ -70,12 +70,20 @@ export default function Landing() {
               </Link>
 
               {!logged && (
-                <Link
-                  to="/login"
-                  className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-sand-dark px-6 py-3.5 text-center text-sm font-bold text-forest transition-colors hover:bg-sand sm:w-auto sm:px-7 sm:py-4"
-                >
-                  Saya sudah punya akun
-                </Link>
+                <>
+                  <Link
+                    to="/login"
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-sand-dark px-6 py-3.5 text-center text-sm font-bold text-forest transition-colors hover:bg-sand sm:w-auto sm:px-7 sm:py-4"
+                  >
+                    Saya sudah punya akun
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="text-center text-sm font-bold text-sage underline underline-offset-4"
+                  >
+                    Coba sebagai tamu — tanpa daftar
+                  </Link>
+                </>
               )}
             </div>
 
@@ -161,7 +169,7 @@ export default function Landing() {
       {/* FOOTER */}
       <footer className="border-t border-sand-dark/70">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-7 text-xs text-sage sm:flex-row sm:justify-between sm:px-6 lg:px-10">
-          <span>Â© {new Date().getFullYear()} QUOKKA. Digital Wellbeing.</span>
+          <span>Ã‚Â© {new Date().getFullYear()} QUOKKA. Digital Wellbeing.</span>
           <span>QUOKKA bukan pengganti psikolog atau tenaga profesional.</span>
         </div>
       </footer>

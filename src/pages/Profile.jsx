@@ -1,8 +1,8 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Btn, Chips, Ghost, Input, Title } from '../components/ui.jsx'
 import useLocalStorage from '../hooks/useLocalStorage.js'
-import { getCurrentAccountId, getCurrentEmail, rd, wr } from '../lib/util.js'
+import { getCurrentAccountId, getCurrentEmail, getGuestId, isGuestSession, rd, wr } from '../lib/util.js'
 
 const EXPORT_KEYS = [
   'quokka:profile',
@@ -86,7 +86,7 @@ export default function Profile() {
         return
       }
 
-      const notification = new Notification('QUOKKA berhasil! 🌿', {
+      const notification = new Notification('QUOKKA berhasil! ðŸŒ¿', {
         body: 'Ini adalah notifikasi uji. Pengaturan notifikasi browser berfungsi.',
         tag: 'quokka-test-notification',
       })
@@ -136,6 +136,13 @@ export default function Profile() {
     const accountId = getCurrentAccountId()
     const email = getCurrentEmail()
 
+    if (guestId) {
+      const prefix = `quokka:guest:${guestId}:`
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith(prefix))
+        .forEach((key) => localStorage.removeItem(key))
+    }
+
     if (accountId) {
       const prefix = `quokka:user:${accountId}:`
       Object.keys(localStorage)
@@ -164,12 +171,13 @@ export default function Profile() {
     if (!confirmed) return
 
     localStorage.removeItem('quokka:session')
-    nav('/login', { replace: true })
+    nav('/', { replace: true })
   }
 
   return (
     <div className="grid w-full min-w-0 max-w-xl gap-4 sm:gap-5">
       <Title>Profil dan Pengaturan</Title>
+      {isGuestSession() && <div className="rounded-xl border border-sage/30 bg-sage-light p-3 text-sm text-forest"><strong>Mode Tamu</strong><p className="mt-1">Kamu sedang mencoba QUOKKA sebagai tamu. Data demonstrasi tersimpan terpisah dari akun pengguna.</p></div>}
 
       <section className="grid min-w-0 gap-3 rounded-2xl bg-white p-4 shadow-sm sm:rounded-3xl sm:p-5">
         <Input
@@ -270,5 +278,7 @@ export default function Profile() {
     </div>
   )
 }
+
+
 
 

@@ -1,4 +1,5 @@
-export const dayKey = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)
+﻿export const dayKey = (d = new Date()) =>
+  new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)
 
 const ACCOUNT_DATA_KEYS = {
   'quokka:profile': 'profile',
@@ -12,6 +13,19 @@ const ACCOUNT_DATA_KEYS = {
   'quokka:notif': 'notif',
 }
 
+export const getGuestId = () => {
+  try {
+    const session = JSON.parse(localStorage.getItem('quokka:session') || 'null')
+    return session?.type === 'guest' && typeof session.guestId === 'string'
+      ? session.guestId
+      : null
+  } catch {
+    return null
+  }
+}
+
+export const isGuestSession = () => Boolean(getGuestId())
+
 export const getCurrentEmail = () => {
   try {
     const raw = localStorage.getItem('quokka:session')
@@ -19,6 +33,7 @@ export const getCurrentEmail = () => {
 
     try {
       const parsed = JSON.parse(raw)
+      if (parsed?.type === 'guest') return null
       return typeof parsed === 'string'
         ? parsed.trim().toLowerCase()
         : raw.trim().toLowerCase()
@@ -31,6 +46,8 @@ export const getCurrentEmail = () => {
 }
 
 export const getCurrentAccountId = () => {
+  if (isGuestSession()) return null
+
   const email = getCurrentEmail()
   if (!email) return null
 
@@ -55,12 +72,18 @@ export const getCurrentAccountId = () => {
     return null
   }
 }
+
 export const getStorageKey = (key) => {
   const suffix = ACCOUNT_DATA_KEYS[key]
   if (!suffix) return key
 
+  const guestId = getGuestId()
+  if (guestId) return `quokka:guest:${guestId}:${suffix}`
+
   const accountId = getCurrentAccountId()
-  return accountId ? `quokka:user:${accountId}:${suffix}` : `quokka:unassigned:${suffix}`
+  return accountId
+    ? `quokka:user:${accountId}:${suffix}`
+    : `quokka:unassigned:${suffix}`
 }
 
 export const rd = (k, f) => {
