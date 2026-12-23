@@ -1,4 +1,17 @@
-﻿export const dayKey = (d = new Date()) =>
+export const createId = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16)
+    crypto.getRandomValues(bytes)
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  }
+
+  return `quokka-${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+export const dayKey = (d = new Date()) =>
   new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)
 
 const ACCOUNT_DATA_KEYS = {
@@ -62,7 +75,7 @@ export const getCurrentAccountId = () => {
     if (!account || typeof account !== 'object') return null
 
     if (!account.id) {
-      account.id = crypto.randomUUID()
+      account.id = createId()
       users[matchedKey] = account
       localStorage.setItem('quokka:users', JSON.stringify(users))
     }

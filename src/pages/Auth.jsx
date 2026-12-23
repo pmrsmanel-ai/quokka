@@ -1,8 +1,8 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Mascot from '../components/Mascot.jsx'
 import { Btn, Input } from '../components/ui.jsx'
-import { hash, rd, wr } from '../lib/util.js'
+import { createId, hash, rd, wr } from '../lib/util.js'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function Shell({ title, children, foot }) {
@@ -33,7 +33,7 @@ const pwRule = (v, er) => { if (v.password.length < 6) er.password = 'Kata sandi
 export function Register() {
   const nav = useNavigate()
   const enterGuest = () => {
-    const guestId = crypto.randomUUID()
+    const guestId = createId()
     localStorage.setItem('quokka:session', JSON.stringify({
       type: 'guest',
       guestId,
@@ -49,7 +49,7 @@ export function Register() {
   }, async (v) => {
     const users = rd('quokka:users', {}), em = v.email.trim().toLowerCase()
     if (users[em]) return 'Email ini sudah terdaftar. Coba masuk.'
-    users[em] = { id: crypto.randomUUID(), hash: await hash(v.password) }
+    users[em] = { id: createId(), hash: await hash(v.password) }
     wr('quokka:users', users); wr('quokka:session', em); nav('/onboarding')
   })
   return (
@@ -68,7 +68,7 @@ export function Register() {
 export function Login() {
   const nav = useNavigate()
   const enterGuest = () => {
-    const guestId = crypto.randomUUID()
+    const guestId = createId()
     localStorage.setItem('quokka:session', JSON.stringify({
       type: 'guest',
       guestId,
@@ -89,7 +89,7 @@ export function Login() {
     const u = matchedKey ? users[matchedKey] : null
     if (!u || u.hash !== (await hash(v.password))) return 'Email atau kata sandi belum cocok.'
     if (!u.id) {
-      u.id = crypto.randomUUID()
+      u.id = createId()
       users[matchedKey] = u
       wr('quokka:users', users)
     }
